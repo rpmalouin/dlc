@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dlc"
+version = "0.1.0"
+description = "Download queue over yt-dlp: one job store, a CLI and a web view"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Ron Malouin" }]
+requires-python = ">=3.11"
+keywords = ["yt-dlp", "downloader", "queue", "cli", "web"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Topic :: Multimedia :: Video",
+]
+dependencies = [
+  "yt-dlp[default]==2026.12.6",
+  "starlette>=1.7,<2",
+  "jinja2>=3.1,<4",
+  "python-multipart>=0.0.9",
+  "uvicorn>=0.30,<1",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0", "httpx>=0.27", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/rpmalouin/dlc"
+Issues = "https://github.com/rpmalouin/dlc/issues"
+
+[project.scripts]
+dlc = "dlc.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["dlc*"]
+
+[tool.setuptools.package-data]
+dlc = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

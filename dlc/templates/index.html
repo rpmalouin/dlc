@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>dlc — download queue</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 24px; font: 14px/1.5 system-ui, sans-serif;
+           background: #14171a; color: #e6e9ec; }
+    h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+    .sub { color: #8c959d; margin-bottom: 20px; font-size: 13px; }
+    form.add { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    input[type=text] { flex: 1 1 420px; padding: 8px 10px; border-radius: 6px;
+                       border: 1px solid #2a3037; background: #1b1f24; color: #e6e9ec; }
+    select, button { padding: 8px 10px; border-radius: 6px; border: 1px solid #2a3037;
+                     background: #1b1f24; color: #e6e9ec; }
+    button.primary { background: #2f6feb; border-color: #2f6feb; font-weight: 600; }
+    button.link { padding: 2px 6px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #23282e;
+             vertical-align: top; }
+    th { color: #8c959d; font-weight: 500; font-size: 12px; text-transform: uppercase;
+         letter-spacing: .04em; }
+    td.state { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .queued { color: #b8c2cc; } .downloading { color: #63b3ed; }
+    .postprocessing { color: #d6bcfa; } .done { color: #68d391; }
+    .failed { color: #fc8181; } .cancelled { color: #a0aec0; }
+    .detail { color: #a0aec0; font-variant-numeric: tabular-nums; }
+    .banner { padding: 8px 12px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
+    .banner.ok { background: #1d3227; color: #9ae6b4; }
+    .banner.bad { background: #3a1f22; color: #feb2b2; }
+    .muted { color: #6b7681; font-size: 12px; }
+    code { font-family: ui-monospace, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>download queue</h1>
+  <div class="sub">
+    {{ counts.get('queued', 0) }} queued ·
+    {{ counts.get('downloading', 0) }} downloading ·
+    {{ counts.get('postprocessing', 0) }} postprocessing ·
+    {{ counts.get('done', 0) }} done ·
+    {{ counts.get('failed', 0) }} failed
+  </div>
+
+  {% if added %}<div class="banner ok">queued <code>{{ added }}</code></div>{% endif %}
+  {% if error %}<div class="banner bad">{{ error }}</div>{% endif %}
+
+  <form class="add" method="post" action="/youtube-dl/q">
+    <input type="text" name="url" placeholder="https://…" autofocus required>
+    <select name="audio">
+      <option value="">video</option>
+      <option value="mp3">mp3</option>
+      <option value="flac">flac</option>
+      <option value="m4a">m4a</option>
+    </select>
+    <select name="playlist" title="a radio/mix link expands to every entry when this says playlist">
+      <option value="0">single video</option>
+      <option value="1">whole playlist</option>
+    </select>
+    <button class="primary" type="submit">queue</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr><th>id</th><th>state</th><th>progress</th><th>url</th><th></th></tr>
+    </thead>
+    <tbody id="jobs">
+      {% for job in jobs %}
+      <tr>
+        <td><code>{{ job.id }}</code></td>
+        <td class="state {{ job.state }}">{{ job.state }}</td>
+        <td class="detail">{{ job.detail }}</td>
+        <td class="muted">{{ job.url }}</td>
+        <td>
+          {% if job.state not in ('done', 'failed', 'cancelled') %}
+          <form method="post" action="/youtube-dl/cancel/{{ job.id }}">
+            <button class="link" type="submit">cancel</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">no jobs yet</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <script>
+    // Live updates from the same store the CLI reads.
+    const body = document.getElementById('jobs');
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+    function render(jobs) {
+      if (!jobs.length) {
+        body.innerHTML = '<tr><td colspan="5" class="muted">no jobs yet</td></tr>';
+        return;
+      }
+      body.innerHTML = jobs.map(job => {
+        const active = !['done', 'failed', 'cancelled'].includes(job.state);
+        const action = active
+          ? '<form method="post" action="/youtube-dl/cancel/' + encodeURIComponent(job.id) +
+            '"><button class="link" type="submit">cancel</button></form>'
+          : '';
+        return '<tr><td><code>' + esc(job.id) + '</code></td>' +
+               '<td class="state ' + esc(job.state) + '">' + esc(job.state) + '</td>' +
+               '<td class="detail">' + esc(job.detail) + '</td>' +
+               '<td class="muted">' + esc(job.url) + '</td><td>' + action + '</td></tr>';
+      }).join('');
+    }
+    const source = new EventSource('/youtube-dl/events');
+    source.onmessage = event => {
+      try { render(JSON.parse(event.data)); } catch (err) { /* keep the last good view */ }
+    };
+  </script>
+</body>
+</html>

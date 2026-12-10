@@ -1,0 +1,18 @@
+# Keep the build context to what the image actually runs.
+.git
+.github
+.hermes
+.code-review-graph
+.ruff_cache
+__pycache__
+*.pyc
+*.png
+tests
+.env
+.env.*
+.*.bak
+._*
+._FORK.md
+MEMORY.md
+FORK.md
+README.md
