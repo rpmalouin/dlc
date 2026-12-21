@@ -3,7 +3,7 @@
 #
 # Pinned by digest for reproducible rebuilds; .github/dependabot.yml carries a
 # docker-ecosystem entry so the digest is bumped when the tag moves.
-FROM python:alpine@sha256:016508ba505da24f7139765bc4bb669df4e88eb2f12eeadd571bf2f88d7533df
+FROM python:alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
 
 # JS runtime for YouTube's challenge scripts: deno where the arch has it, nodejs
 # otherwise. deno's permission model is default-deny and is what yt-dlp prefers.
